@@ -1,5 +1,7 @@
 import csv
 
+# cleaning dataset, - deskripsi - time_minutes
+
 cols = ["Place_Id", "Place_Name", "Category", "City", "Price", "Rating", "Lat", "Long"]
 
 def clean_text(val):
