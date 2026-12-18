@@ -1,5 +1,6 @@
 #include "dataset.h"
 
+#include <cstddef>
 #include <fstream>
 #include <string>
 
@@ -21,7 +22,7 @@ std::string rapikanSpasi(std::string teks) {
 
 // Ubah huruf besar ke huruf kecil
 std::string keHurufKecil(std::string teks) {
-    for (size_t i = 0; i < teks.length(); i++) {
+    for (std::size_t i = 0; i < teks.length(); i++) {
         if (teks[i] >= 'A' && teks[i] <= 'Z') {
             teks[i] = teks[i] + 32;
         }
@@ -29,14 +30,14 @@ std::string keHurufKecil(std::string teks) {
     return teks;
 }
 
-// Cek apakah teks hanya berisi digit angka bulat
+// Cek apakah teks hanya berisi angka bulat positif
 bool apakahAngkaBulat(const std::string& teks) {
     if (teks == "") {
         return false;
     }
 
     bool valid = true;
-    for (size_t i = 0; i < teks.length(); i++) {
+    for (std::size_t i = 0; i < teks.length(); i++) {
         if (teks[i] < '0' || teks[i] > '9') {
             valid = false;
         }
@@ -44,16 +45,26 @@ bool apakahAngkaBulat(const std::string& teks) {
     return valid;
 }
 
-// Cek apakah teks berupa angka desimal (boleh ada '-' dan '.')
+// Cek apakah teks berupa angka (boleh desimal dan negatif di depan)
 bool apakahAngka(const std::string& teks) {
     bool ada_digit = false;
     bool valid = true;
+    int jumlah_titik = 0;
 
-    for (size_t i = 0; i < teks.length(); i++) {
+    for (std::size_t i = 0; i < teks.length(); i++) {
         char c = teks[i];
         if (c >= '0' && c <= '9') {
             ada_digit = true;
-        } else if (c != '.' && c != '-') {
+        } else if (c == '.') {
+            jumlah_titik++;
+            if (jumlah_titik > 1) {
+                valid = false;
+            }
+        } else if (c == '-') {
+            if (i != 0) {
+                valid = false;
+            }
+        } else {
             valid = false;
         }
     }
@@ -83,7 +94,7 @@ bool bacaSatuBarisCSV(std::ifstream& file, std::string& baris) {
             baris = baris + temp;
             ada_data = true;
 
-            for (size_t i = 0; i < temp.length(); i++) {
+            for (std::size_t i = 0; i < temp.length(); i++) {
                 if (temp[i] == '"') {
                     dalam_kutip = !dalam_kutip;
                 }
@@ -98,13 +109,13 @@ bool bacaSatuBarisCSV(std::ifstream& file, std::string& baris) {
     return ada_data;
 }
 
-// Pecah baris CSV berdasarkan koma (aman jika ada koma di dalam "...")
+// Pecah satu baris CSV berdasarkan koma (aman jika ada koma di dalam "...")
 int pecahKolomCSV(const std::string& baris, std::string kolom[], int max_kolom) {
     int jumlah = 0;
     std::string isi = "";
     bool dalam_kutip = false;
 
-    for (size_t i = 0; i < baris.length(); i++) {
+    for (std::size_t i = 0; i < baris.length(); i++) {
         char ch = baris[i];
 
         if (ch == '"') {
@@ -155,6 +166,7 @@ bool loadDatasetCSV(const std::string& path_csv,
 
     std::string baris_header;
     if (!bacaSatuBarisCSV(file, baris_header)) {
+        file.close();
         out_error = "File CSV kosong.";
         return false;
     }
@@ -194,6 +206,7 @@ bool loadDatasetCSV(const std::string& path_csv,
     }
 
     if (idx_id == -1 || idx_name == -1 || idx_city == -1 || idx_lat == -1 || idx_lon == -1) {
+        file.close();
         out_error = "Kolom wajib CSV tidak lengkap (Place_Id, Place_Name, City, Lat, Long).";
         return false;
     }
@@ -240,6 +253,8 @@ bool loadDatasetCSV(const std::string& path_csv,
             }
         }
     }
+
+    file.close();
 
     if (out_jumlah == 0) {
         out_error = "Tidak ada data destinasi yang terbaca dari CSV.";
@@ -327,7 +342,7 @@ void pilihById(const DestList& data,
     for (int k = 0; k < batas_id; k++) {
         int id_cari = ids[k];
 
-        // Cek supaya id yang sama tidak masuk dua kali
+        // Cek supaya place_id yang sama tidak masuk dua kali
         bool sudah_ada = false;
         int c = 0;
         while (c < out_n && !sudah_ada) {
