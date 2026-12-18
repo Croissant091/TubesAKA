@@ -87,7 +87,7 @@ bool evaluasiRute(const PermArray& perm,
                 HasilEksekusi& hasil
             );
 // heaps iteratif
-void runHeapsRekursif(const ActiveDest& data,
+void runHeapsIteratif(const ActiveDest& data,
                       int n,
                       const DistMatrix& dist_matrix,
                       const EvaluasiConfig& config,
