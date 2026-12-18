@@ -54,8 +54,8 @@ struct RuteRingkas {
 // using alias array ruteringkas
 using SampleArray = std::array<RuteRingkas, MAX_SAMPEL>;
 
-struct HasilEksekusi{
-    long long totak_checked;
+struct HasilEksekusi {
+    long long total_checked;
     long long total_feasible;
     double elapsed_ms;
     bool found;
@@ -70,13 +70,9 @@ struct HasilEksekusi{
 double hitungJarakHaversine(const Destinasi& a, const Destinasi& b);
 
 // matriks jarak n x n 
-void createMatriksJarak(const PermArray& perm,
-                    int n,
-                    const DistMatrix& dist_matrix,
-                    long long total_harga_tiket,
-                    const EvaluasiConfig& config,
-                    HasilEksekusi& hasil
-                );
+void createMatriksJarak(const ActiveDest& data,
+                        int n,
+                        DistMatrix& out_matrix);
 
 // hitung jumlah harga tiket dasar
 long long hitungTotalHargaTiket(const ActiveDest& data, int n);
@@ -91,12 +87,11 @@ bool evaluasiRute(const PermArray& perm,
                 HasilEksekusi& hasil
             );
 // heaps iteratif
-void runHeapsIteratif(const ActiveDest& data,
-                    int n,
-                    const DistMatrix& dist_matrix,
-                    const EvaluasiConfig& config,
-                    HasilEksekusi&hasil
-                );
+void runHeapsRekursif(const ActiveDest& data,
+                      int n,
+                      const DistMatrix& dist_matrix,
+                      const EvaluasiConfig& config,
+                      HasilEksekusi& hasil);
 // heaps arekursif
 void runHeapsRekursif(const ActiveDest& data,
                     int n,
