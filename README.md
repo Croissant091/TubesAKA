@@ -9,8 +9,6 @@ Proyek ini mencari rute kunjungan wisata terbaik dari sejumlah kecil destinasi p
 
 Kedua varian menghasilkan urutan permutasi dan jumlah swap yang identik (`n! - 1` swap), sehingga perbandingan berfokus pada overhead loop + state array vs overhead rekursi.
 
-> **Status branch `main`:** branch ini berisi ringkasan proyek dan dataset mentah. Implementasi engine C++ ada di branch `enginecpp`, sedangkan antarmuka web ada di branch `web`. Setelah seluruh branch digabung, petunjuk build di bawah ini berlaku langsung dari `main`.
-
 ## Struktur Folder
 
 ```

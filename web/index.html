@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tubes AKA — Optimasi Rute Wisata dengan Heap’s Algorithm</title>
+<meta name="claude:search" content="Halaman tugas besar Analisis Kompleksitas Algoritma yang membandingkan Heap’s Algorithm iteratif dan rekursif untuk mencari rute wisata terpendek. Pengunjung bisa menjalankan simulasi permutasi di browser dan melihat tabel serta grafik hasil benchmark. Tampilannya bersih dengan tema terang dan gelap. Mirip dashboard demo algoritma atau laporan benchmark.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--tx:#1d2420;--mu:#66706a;--bd:#e3e0d6;--ac:#0f766e;--ac2:#c2410c;--sh:0 1px 2px rgba(0,0,0,.05);
+color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121715;--card:#1a211e;--tx:#e8ece9;--mu:#92a099;--bd:#2b3430;--ac:#2dd4bf;--ac2:#fb923c;--sh:none;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121715;--card:#1a211e;--tx:#e8ece9;--mu:#92a099;--bd:#2b3430;--ac:#2dd4bf;--ac2:#fb923c;--sh:none;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+.w{max-width:920px;margin:0 auto;padding:0 18px}
+header{padding:48px 0 24px}
+.tag{display:inline-block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ac);font-weight:600}
+h1{font-size:clamp(26px,5vw,40px);line-height:1.2;margin:8px 0 12px}
+h2{font-size:22px;margin:0 0 6px}
+p{margin:0 0 12px}.mu{color:var(--mu)}
+section{margin:28px 0}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:20px;box-shadow:var(--sh)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.ctl{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;margin:14px 0}
+label{display:block;font-size:13px;color:var(--mu);margin-bottom:4px}
+select,input[type=range]{accent-color:var(--ac)}
+select{background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font:inherit}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);padding:8px 14px}
+button.p{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.p{color:#04201c}}
+button.on{border-color:var(--ac);color:var(--ac);font-weight:600}
+.res{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:10px}
+.res .card{padding:14px}
+.big{font-size:26px;font-weight:700;color:var(--ac)}
+ol{margin:6px 0 0;padding-left:20px;font-size:14px}
+.sc{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--bd);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mu);font-weight:600}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.cv{position:relative;height:320px}
+code{background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:1px 6px;font-size:.9em}
+footer{padding:24px 0 48px;color:var(--mu);font-size:14px}
+</style>
+</head>
+<body>
+<div class="w">
+<header>
+  <span class="tag">Analisis Kompleksitas Algoritma · Telkom University</span>
+  <h1>Optimasi Rute Paket Wisata dengan Heap’s Algorithm</h1>
+  <p class="mu">Mencari rute kunjungan terpendek dari sejumlah kecil destinasi dengan mengevaluasi seluruh permutasi (<code>O(n!)</code>), lalu membandingkan versi <b>iteratif</b> dan <b>rekursif</b>. Data: Indonesia Tourism Destination Dataset (437 destinasi, 5 kota).</p>
+</header>
+
+<section class="grid">
+  <div class="card"><h2>Iteratif</h2><p class="mu">Memakai array state <code>c[n]</code> dan loop. Tidak ada tumpukan pemanggilan fungsi.</p></div>
+  <div class="card"><h2>Rekursif</h2><p class="mu">Memakai <i>call stack</i>. Urutan permutasi dan jumlah swap (<code>n! − 1</code>) sama persis dengan versi iteratif.</p></div>
+  <div class="card"><h2>Yang dibandingkan</h2><p class="mu">Overhead loop dan array state melawan overhead rekursi, pada ukuran input dan kasus uji yang sama.</p></div>
+</section>
+
+<section>
+  <h2>Simulasi di browser</h2>
+  <p class="mu">Menjalankan Heap’s Algorithm langsung di browser pada <span id="cityName"></span>. Angka waktu bergantung pada perangkatmu, dan bisa berbeda dari benchmark C++ di bawah.</p>
+  <div class="card">
+    <div class="ctl">
+      <div><label for="algo">Algoritma</label><select id="algo"><option value="both">Keduanya</option><option value="iter">Iteratif</option><option value="rec">Rekursif</option></select></div>
+      <div><label for="n">Jumlah destinasi (n): <b id="nv">7</b></label><input id="n" type="range" min="1" max="10" value="7"></div>
+      <div><label for="ret">Rute</label><select id="ret"><option value="0">Satu arah</option><option value="1">Kembali ke awal</option></select></div>
+      <button class="p" id="run">Jalankan</button>
+    </div>
+    <div id="out" class="mu">Atur n lalu tekan Jalankan. Untuk n = 10 ada 3.628.800 permutasi, jadi tunggu sebentar.</div>
+  </div>
+</section>
+
+<section>
+  <h2>Hasil benchmark C++</h2>
+  <p class="mu">Diukur dengan <code>std::chrono::steady_clock</code>, dengan <code>-O2</code>, untuk n = 1 sampai 11. Rasio di atas 1 berarti rekursif lebih lambat.</p>
+  <div class="bar" id="modes"></div>
+  <div class="card">
+    <div class="bar"><button id="lin" class="on">Skala linear</button><button id="log">Skala log</button></div>
+    <div class="cv"><canvas id="ch" role="img" aria-label="Grafik waktu iteratif dan rekursif menurut n"></canvas></div>
+  </div>
+  <div class="card sc" style="margin-top:14px"><table id="tb"></table></div>
+</section>
+
+<footer>
+  Kelompok: Anas Abdurrahim, Zayid, Yurep · Sumber kode:
+  <a href="https://github.com/Croissant091/TubesAKA" style="color:var(--ac)">github.com/Croissant091/TubesAKA</a>
+</footer>
+</div>
+
+<script>
+const DATA = {"bench": [{"n": 1, "mode": "exhaustive", "iter": 0.0, "rec": 0.0, "checked": 1, "ratio": 0.875}, {"n": 1, "mode": "filter_best_case", "iter": 0.0, "rec": 0.0, "checked": 1, "ratio": 1.3333}, {"n": 1, "mode": "filter_worst_case", "iter": 0.0, "rec": 0.0, "checked": 1, "ratio": 1.0769}, {"n": 2, "mode": "exhaustive", "iter": 0.0, "rec": 0.0, "checked": 2, "ratio": 1.0909}, {"n": 2, "mode": "filter_best_case", "iter": 0.0, "rec": 0.0, "checked": 1, "ratio": 1.0}, {"n": 2, "mode": "filter_worst_case", "iter": 0.0, "rec": 0.0001, "checked": 2, "ratio": 1.1429}, {"n": 3, "mode": "exhaustive", "iter": 0.0001, "rec": 0.0001, "checked": 6, "ratio": 1.3158}, {"n": 3, "mode": "filter_best_case", "iter": 0.0001, "rec": 0.0001, "checked": 1, "ratio": 1.15}, {"n": 3, "mode": "filter_worst_case", "iter": 0.0002, "rec": 0.0002, "checked": 6, "ratio": 1.2321}, {"n": 4, "mode": "exhaustive", "iter": 0.0004, "rec": 0.0005, "checked": 24, "ratio": 1.288}, {"n": 4, "mode": "filter_best_case", "iter": 0.0001, "rec": 0.0001, "checked": 1, "ratio": 1.0}, {"n": 4, "mode": "filter_worst_case", "iter": 0.0006, "rec": 0.0009, "checked": 24, "ratio": 1.4813}, {"n": 5, "mode": "exhaustive", "iter": 0.0009, "rec": 0.0011, "checked": 120, "ratio": 1.3077}, {"n": 5, "mode": "filter_best_case", "iter": 0.0, "rec": 0.0, "checked": 1, "ratio": 1.2727}, {"n": 5, "mode": "filter_worst_case", "iter": 0.0007, "rec": 0.0011, "checked": 120, "ratio": 1.581}, {"n": 6, "mode": "exhaustive", "iter": 0.0054, "rec": 0.0077, "checked": 720, "ratio": 1.4109}, {"n": 6, "mode": "filter_best_case", "iter": 0.0, "rec": 0.0, "checked": 1, "ratio": 1.2727}, {"n": 6, "mode": "filter_worst_case", "iter": 0.0044, "rec": 0.0071, "checked": 720, "ratio": 1.5931}, {"n": 7, "mode": "exhaustive", "iter": 0.0372, "rec": 0.0548, "checked": 5040, "ratio": 1.4727}, {"n": 7, "mode": "filter_best_case", "iter": 0.0, "rec": 0.0, "checked": 1, "ratio": 1.2857}, {"n": 7, "mode": "filter_worst_case", "iter": 0.0521, "rec": 0.08, "checked": 5040, "ratio": 1.5351}, {"n": 8, "mode": "exhaustive", "iter": 0.3152, "rec": 0.4575, "checked": 40320, "ratio": 1.4514}, {"n": 8, "mode": "filter_best_case", "iter": 0.0001, "rec": 0.0001, "checked": 1, "ratio": 1.0}, {"n": 8, "mode": "filter_worst_case", "iter": 0.2875, "rec": 0.4307, "checked": 40320, "ratio": 1.4981}, {"n": 9, "mode": "exhaustive", "iter": 3.0135, "rec": 4.1753, "checked": 362880, "ratio": 1.3855}, {"n": 9, "mode": "filter_best_case", "iter": 0.0001, "rec": 0.0001, "checked": 1, "ratio": 0.6667}, {"n": 9, "mode": "filter_worst_case", "iter": 2.9241, "rec": 4.8367, "checked": 362880, "ratio": 1.6541}, {"n": 10, "mode": "exhaustive", "iter": 31.8427, "rec": 43.2826, "checked": 3628800, "ratio": 1.3593}, {"n": 10, "mode": "filter_best_case", "iter": 0.0001, "rec": 0.0002, "checked": 1, "ratio": 2.0}, {"n": 10, "mode": "filter_worst_case", "iter": 26.8868, "rec": 40.3765, "checked": 3628800, "ratio": 1.5017}, {"n": 11, "mode": "exhaustive", "iter": 399.1124, "rec": 523.7378, "checked": 39916800, "ratio": 1.3123}, {"n": 11, "mode": "filter_best_case", "iter": 0.0001, "rec": 0.0002, "checked": 1, "ratio": 2.0}, {"n": 11, "mode": "filter_worst_case", "iter": 311.4583, "rec": 440.4614, "checked": 39916800, "ratio": 1.4142}], "dest": [{"name": "Monumen Nasional", "city": "Jakarta", "lat": -6.1753924, "lng": 106.8271528}, {"name": "Kota Tua", "city": "Jakarta", "lat": -6.1376448, "lng": 106.8171245}, {"name": "Dunia Fantasi", "city": "Jakarta", "lat": -6.1253124, "lng": 106.8335377}, {"name": "Taman Mini Indonesia Indah (TMII)", "city": "Jakarta", "lat": -6.3024459, "lng": 106.8951559}, {"name": "Atlantis Water Adventure", "city": "Jakarta", "lat": -6.12419, "lng": 106.839134}, {"name": "Taman Impian Jaya Ancol", "city": "Jakarta", "lat": -6.1173332, "lng": 106.8579951}, {"name": "Kebun Binatang Ragunan", "city": "Jakarta", "lat": -6.3124593, "lng": 106.8201865}, {"name": "Ocean Ecopark", "city": "Jakarta", "lat": -6.1258017, "lng": 106.8363249}, {"name": "Pelabuhan Marina", "city": "Jakarta", "lat": 1.07888, "lng": 103.931398}, {"name": "Pulau Tidung", "city": "Jakarta", "lat": -5.8032053, "lng": 106.5237907}]};
+const MODES = {exhaustive:"Exhaustive", filter_best_case:"Filter · best case", filter_worst_case:"Filter · worst case"};
+let mode = "exhaustive", scale = "linear", chart = null;
+const $ = id => document.getElementById(id);
+const fmt = (x, d = 3) => x.toLocaleString("id-ID", {minimumFractionDigits: d, maximumFractionDigits: d});
+
+/* ---------- Simulasi ---------- */
+const D = DATA.dest;
+$("cityName").textContent = "10 destinasi pertama di " + D[0].city;
+$("n").oninput = e => $("nv").textContent = e.target.value;
+
+function hav(a, b) {
+  const r = Math.PI / 180, R = 6371;
+  const dl = (b.lat - a.lat) * r, dn = (b.lng - a.lng) * r;
+  const h = Math.sin(dl / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dn / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function makeEval(n, ret) {
+  const m = new Float64Array(n * n);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) m[i * n + j] = hav(D[i], D[j]);
+  const st = {best: Infinity, route: null, checked: 0};
+  const ev = a => {
+    let s = 0;
+    for (let i = 0; i < n - 1; i++) s += m[a[i] * n + a[i + 1]];
+    if (ret) s += m[a[n - 1] * n + a[0]];
+    st.checked++;
+    if (s < st.best) { st.best = s; st.route = a.slice(); }
+  };
+  return {ev, st};
+}
+function heapIter(n, ev) {
+  const a = Array.from({length: n}, (_, i) => i), c = new Array(n).fill(0);
+  ev(a);
+  let i = 1;
+  while (i < n) {
+    if (c[i] < i) {
+      const k = i % 2 === 0 ? 0 : c[i], t = a[k]; a[k] = a[i]; a[i] = t;
+      ev(a); c[i]++; i = 1;
+    } else { c[i] = 0; i++; }
+  }
+}
+function heapRec(n, ev) {
+  const a = Array.from({length: n}, (_, i) => i);
+  const go = k => {
+    if (k === 1) { ev(a); return; }
+    go(k - 1);
+    for (let i = 0; i < k - 1; i++) {
+      const j = k % 2 === 0 ? i : 0, t = a[j]; a[j] = a[k - 1]; a[k - 1] = t;
+      go(k - 1);
+    }
+  };
+  go(n);
+}
+function time(fn, n, ret) {
+  const {ev, st} = makeEval(n, ret);
+  const t0 = performance.now(); fn(n, ev); const ms = performance.now() - t0;
+  return {ms, ...st};
+}
+function card(title, r) {
+  return `<div class="card"><div class="mu">${title}</div><div class="big">${fmt(r.ms, 1)} ms</div>
+  <div class="mu">${r.checked.toLocaleString("id-ID")} permutasi diperiksa</div>
+  <div style="margin-top:8px"><b>Rute terpendek: ${fmt(r.best, 2)} km</b><ol>${r.route.map(i => `<li>${D[i].name}</li>`).join("")}</ol></div></div>`;
+}
+$("run").onclick = () => {
+  const n = +$("n").value, ret = $("ret").value === "1", algo = $("algo").value;
+  $("out").innerHTML = "Menghitung…";
+  setTimeout(() => {
+    const out = [];
+    let ri = null, rr = null;
+    if (algo !== "rec") { ri = time(heapIter, n, ret); out.push(card("Iteratif", ri)); }
+    if (algo !== "iter") { rr = time(heapRec, n, ret); out.push(card("Rekursif", rr)); }
+    let note = "";
+    if (ri && rr) note = `<p style="margin-top:12px">Rasio rekursif / iteratif: <b>${fmt(rr.ms / Math.max(ri.ms, 0.001), 2)}×</b></p>`;
+    $("out").innerHTML = `<div class="res">${out.join("")}</div>${note}`;
+  }, 30);
+};
+
+/* ---------- Benchmark ---------- */
+function rows() { return DATA.bench.filter(r => r.mode === mode); }
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function drawChart() {
+  const r = rows();
+  if (chart) chart.destroy();
+  const tx = css("--mu"), bd = css("--bd");
+  chart = new Chart($("ch"), {
+    type: "line",
+    data: {labels: r.map(x => x.n), datasets: [
+      {label: "Iteratif", data: r.map(x => x.iter), borderColor: css("--ac"), backgroundColor: css("--ac"), tension: .2},
+      {label: "Rekursif", data: r.map(x => x.rec), borderColor: css("--ac2"), backgroundColor: css("--ac2"), tension: .2}]},
+    options: {responsive: true, maintainAspectRatio: false, animation: false,
+      plugins: {legend: {labels: {color: tx}}},
+      scales: {
+        x: {title: {display: true, text: "n (jumlah destinasi)", color: tx}, ticks: {color: tx}, grid: {color: bd}},
+        y: {type: scale, title: {display: true, text: "Waktu rata-rata (ms)", color: tx}, ticks: {color: tx}, grid: {color: bd}}}}
+  });
+}
+function drawTable() {
+  const r = rows();
+  $("tb").innerHTML = "<tr><th>n</th><th>Diperiksa</th><th>Iteratif (ms)</th><th>Rekursif (ms)</th><th>Rek/Iter</th></tr>" +
+    r.map(x => `<tr><td>${x.n}</td><td>${x.checked.toLocaleString("id-ID")}</td><td>${fmt(x.iter, 4)}</td><td>${fmt(x.rec, 4)}</td><td>${fmt(x.ratio, 3)}</td></tr>`).join("");
+}
+function drawModes() {
+  $("modes").innerHTML = Object.keys(MODES).map(k => `<button data-m="${k}" class="${k === mode ? "on" : ""}">${MODES[k]}</button>`).join("");
+  $("modes").querySelectorAll("button").forEach(b => b.onclick = () => { mode = b.dataset.m; refresh(); });
+}
+function refresh() { drawModes(); drawChart(); drawTable(); }
+$("lin").onclick = () => { scale = "linear"; $("lin").className = "on"; $("log").className = ""; drawChart(); };
+$("log").onclick = () => { scale = "logarithmic"; $("log").className = "on"; $("lin").className = ""; drawChart(); };
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawChart);
+refresh();
+</script>
+</body>
+</html>
