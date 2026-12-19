@@ -10,7 +10,7 @@ void tukar(int& a, int& b) {
 }
 
 void resetHasil(HasilEksekusi& hasil) {
-    hasil.totak_checked = 0;
+    hasil.total_checked = 0;
     hasil.total_feasible = 0;
     hasil.elapsed_ms = 0.0;
     hasil.found = false;
