@@ -55,7 +55,7 @@
 
 ## 3. Aturan Kode C++ (Wajib)
 - Gunakan `std::array` dengan konstanta `constexpr` di modul inti (hindari `std::vector` di mesin algoritma):
-  - `MAX_DESTINASI = 500`, `MAX_N = 15`, `MAX_SAMPEL = 120`, `MAX_KOTA = 20` (dataset berisi 437 baris dan 5 kota).
+  - `MAX_DESTINASI = 500`, `MAX_N = 15`, `MAX_SAMPEL = 120`, `MAX_KOTA = 15` (dataset berisi 437 baris dan 5 kota).
 - **Dilarang** menaruh `using namespace std;` di file header (`.h`); hanya diperbolehkan di file `.cpp`.
 - **Dilarang** menggunakan variabel global; kirim seluruh state lewat parameter atau referensi.
 - **Dilarang** menggunakan `break` maupun `continue` di dalam loop; gunakan flag boolean dan kondisi majemuk.

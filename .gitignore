@@ -20,7 +20,8 @@ Thumbs.db
  Prerequisites
 *.d
 
-# Compiled Object files
+# Compiled executables & Object files
+*.exe
 *.slo
 *.lo
 *.o
