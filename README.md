@@ -64,7 +64,7 @@ Catatan:
 - Pada `/api/benchmark`, `filter_budget` memakai `max_budget`/`max_jarak_km` dari request; bila keduanya tidak dikirim, dipakai `max_budget = 1` (skenario terburuk). Untuk n ≥ 10 pengulangan dipaksa 1 kali.
 - Contoh: `curl.exe "http://127.0.0.1:8080/api/destinations?city=Bandung"` atau
   `curl.exe -X POST -H "Content-Type: application/json" -d '{\"ids\":[1,2,3],\"algo\":\"keduanya\",\"mode\":\"exhaustive\"}' http://127.0.0.1:8080/api/run`.
-- `web/index.html` saat ini masih menghitung Heap's Algorithm di JavaScript dengan data benchmark tertanam; API di atas siap dipakai untuk menghubungkannya ke engine C++.
+- `web/index.html` sudah terhubung ke API di atas: simulasi rute memanggil `/api/run`, tabel dan grafik benchmark memanggil `/api/benchmark`, dan daftar destinasi per kota diambil dari `/api/destinations`. Chart.js disimpan lokal di `web/chart.umd.min.js` sehingga halaman tetap jalan tanpa internet.
 
 ## Cakupan Pengujian (`test_sanity.cpp`)
 

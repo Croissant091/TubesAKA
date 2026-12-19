@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tubes AKA — Optimasi Rute Wisata dengan Heap’s Algorithm</title>
 <meta name="claude:search" content="Halaman tugas besar Analisis Kompleksitas Algoritma yang membandingkan Heap’s Algorithm iteratif dan rekursif untuk mencari rute wisata terpendek. Pengunjung bisa menjalankan simulasi permutasi di browser dan melihat tabel serta grafik hasil benchmark. Tampilannya bersih dengan tema terang dan gelap. Mirip dashboard demo algoritma atau laporan benchmark.">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="chart.umd.min.js"></script>
 <style>
 :root{--bg:#f7f6f2;--card:#fff;--tx:#1d2420;--mu:#66706a;--bd:#e3e0d6;--ac:#0f766e;--ac2:#c2410c;--sh:0 1px 2px rgba(0,0,0,.05);
 color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -62,9 +62,10 @@ footer{padding:24px 0 48px;color:var(--mu);font-size:14px}
 
 <section>
   <h2>Simulasi di browser</h2>
-  <p class="mu">Menjalankan Heap’s Algorithm langsung di browser pada <span id="cityName"></span>. Angka waktu bergantung pada perangkatmu, dan bisa berbeda dari benchmark C++ di bawah.</p>
+  <p class="mu">Menjalankan Heap’s Algorithm di engine C++ (lewat API) pada <span id="cityName"></span>. Angka waktu bergantung pada perangkat tempat server C++ dijalankan.</p>
   <div class="card">
     <div class="ctl">
+      <div><label for="city">Kota</label><select id="city"></select></div>
       <div><label for="algo">Algoritma</label><select id="algo"><option value="both">Keduanya</option><option value="iter">Iteratif</option><option value="rec">Rekursif</option></select></div>
       <div><label for="n">Jumlah destinasi (n): <b id="nv">7</b></label><input id="n" type="range" min="1" max="10" value="7"></div>
       <div><label for="ret">Rute</label><select id="ret"><option value="0">Satu arah</option><option value="1">Kembali ke awal</option></select></div>
@@ -76,7 +77,7 @@ footer{padding:24px 0 48px;color:var(--mu);font-size:14px}
 
 <section>
   <h2>Hasil benchmark C++</h2>
-  <p class="mu">Diukur dengan <code>std::chrono::steady_clock</code>, dengan <code>-O2</code>, untuk n = 1 sampai 11. Rasio di atas 1 berarti rekursif lebih lambat.</p>
+  <p class="mu">Diukur dengan <code>std::chrono::steady_clock</code>, dengan <code>-O2</code>, untuk n = 1 sampai 11, dimuat dari engine C++ lewat <code>/api/benchmark</code>. Rasio di atas 1 berarti rekursif lebih lambat.</p>
   <div class="bar" id="modes"></div>
   <div class="card">
     <div class="bar"><button id="lin" class="on">Skala linear</button><button id="log">Skala log</button></div>
@@ -92,95 +93,102 @@ footer{padding:24px 0 48px;color:var(--mu);font-size:14px}
 </div>
 
 <script>
-const DATA = {"bench": [{"n": 1, "mode": "exhaustive", "iter": 0.0, "rec": 0.0, "checked": 1, "ratio": 0.875}, {"n": 1, "mode": "filter_best_case", "iter": 0.0, "rec": 0.0, "checked": 1, "ratio": 1.3333}, {"n": 1, "mode": "filter_worst_case", "iter": 0.0, "rec": 0.0, "checked": 1, "ratio": 1.0769}, {"n": 2, "mode": "exhaustive", "iter": 0.0, "rec": 0.0, "checked": 2, "ratio": 1.0909}, {"n": 2, "mode": "filter_best_case", "iter": 0.0, "rec": 0.0, "checked": 1, "ratio": 1.0}, {"n": 2, "mode": "filter_worst_case", "iter": 0.0, "rec": 0.0001, "checked": 2, "ratio": 1.1429}, {"n": 3, "mode": "exhaustive", "iter": 0.0001, "rec": 0.0001, "checked": 6, "ratio": 1.3158}, {"n": 3, "mode": "filter_best_case", "iter": 0.0001, "rec": 0.0001, "checked": 1, "ratio": 1.15}, {"n": 3, "mode": "filter_worst_case", "iter": 0.0002, "rec": 0.0002, "checked": 6, "ratio": 1.2321}, {"n": 4, "mode": "exhaustive", "iter": 0.0004, "rec": 0.0005, "checked": 24, "ratio": 1.288}, {"n": 4, "mode": "filter_best_case", "iter": 0.0001, "rec": 0.0001, "checked": 1, "ratio": 1.0}, {"n": 4, "mode": "filter_worst_case", "iter": 0.0006, "rec": 0.0009, "checked": 24, "ratio": 1.4813}, {"n": 5, "mode": "exhaustive", "iter": 0.0009, "rec": 0.0011, "checked": 120, "ratio": 1.3077}, {"n": 5, "mode": "filter_best_case", "iter": 0.0, "rec": 0.0, "checked": 1, "ratio": 1.2727}, {"n": 5, "mode": "filter_worst_case", "iter": 0.0007, "rec": 0.0011, "checked": 120, "ratio": 1.581}, {"n": 6, "mode": "exhaustive", "iter": 0.0054, "rec": 0.0077, "checked": 720, "ratio": 1.4109}, {"n": 6, "mode": "filter_best_case", "iter": 0.0, "rec": 0.0, "checked": 1, "ratio": 1.2727}, {"n": 6, "mode": "filter_worst_case", "iter": 0.0044, "rec": 0.0071, "checked": 720, "ratio": 1.5931}, {"n": 7, "mode": "exhaustive", "iter": 0.0372, "rec": 0.0548, "checked": 5040, "ratio": 1.4727}, {"n": 7, "mode": "filter_best_case", "iter": 0.0, "rec": 0.0, "checked": 1, "ratio": 1.2857}, {"n": 7, "mode": "filter_worst_case", "iter": 0.0521, "rec": 0.08, "checked": 5040, "ratio": 1.5351}, {"n": 8, "mode": "exhaustive", "iter": 0.3152, "rec": 0.4575, "checked": 40320, "ratio": 1.4514}, {"n": 8, "mode": "filter_best_case", "iter": 0.0001, "rec": 0.0001, "checked": 1, "ratio": 1.0}, {"n": 8, "mode": "filter_worst_case", "iter": 0.2875, "rec": 0.4307, "checked": 40320, "ratio": 1.4981}, {"n": 9, "mode": "exhaustive", "iter": 3.0135, "rec": 4.1753, "checked": 362880, "ratio": 1.3855}, {"n": 9, "mode": "filter_best_case", "iter": 0.0001, "rec": 0.0001, "checked": 1, "ratio": 0.6667}, {"n": 9, "mode": "filter_worst_case", "iter": 2.9241, "rec": 4.8367, "checked": 362880, "ratio": 1.6541}, {"n": 10, "mode": "exhaustive", "iter": 31.8427, "rec": 43.2826, "checked": 3628800, "ratio": 1.3593}, {"n": 10, "mode": "filter_best_case", "iter": 0.0001, "rec": 0.0002, "checked": 1, "ratio": 2.0}, {"n": 10, "mode": "filter_worst_case", "iter": 26.8868, "rec": 40.3765, "checked": 3628800, "ratio": 1.5017}, {"n": 11, "mode": "exhaustive", "iter": 399.1124, "rec": 523.7378, "checked": 39916800, "ratio": 1.3123}, {"n": 11, "mode": "filter_best_case", "iter": 0.0001, "rec": 0.0002, "checked": 1, "ratio": 2.0}, {"n": 11, "mode": "filter_worst_case", "iter": 311.4583, "rec": 440.4614, "checked": 39916800, "ratio": 1.4142}], "dest": [{"name": "Monumen Nasional", "city": "Jakarta", "lat": -6.1753924, "lng": 106.8271528}, {"name": "Kota Tua", "city": "Jakarta", "lat": -6.1376448, "lng": 106.8171245}, {"name": "Dunia Fantasi", "city": "Jakarta", "lat": -6.1253124, "lng": 106.8335377}, {"name": "Taman Mini Indonesia Indah (TMII)", "city": "Jakarta", "lat": -6.3024459, "lng": 106.8951559}, {"name": "Atlantis Water Adventure", "city": "Jakarta", "lat": -6.12419, "lng": 106.839134}, {"name": "Taman Impian Jaya Ancol", "city": "Jakarta", "lat": -6.1173332, "lng": 106.8579951}, {"name": "Kebun Binatang Ragunan", "city": "Jakarta", "lat": -6.3124593, "lng": 106.8201865}, {"name": "Ocean Ecopark", "city": "Jakarta", "lat": -6.1258017, "lng": 106.8363249}, {"name": "Pelabuhan Marina", "city": "Jakarta", "lat": 1.07888, "lng": 103.931398}, {"name": "Pulau Tidung", "city": "Jakarta", "lat": -5.8032053, "lng": 106.5237907}]};
-const MODES = {exhaustive:"Exhaustive", filter_best_case:"Filter · best case", filter_worst_case:"Filter · worst case"};
+const MODES = {exhaustive: "Exhaustive", filter_best_case: "Filter · best case", filter_worst_case: "Filter · worst case"};
 let mode = "exhaustive", scale = "linear", chart = null;
 const $ = id => document.getElementById(id);
-const fmt = (x, d = 3) => x.toLocaleString("id-ID", {minimumFractionDigits: d, maximumFractionDigits: d});
+const fmt = (x, d = 3) => (Number.isFinite(+x) ? +x : 0).toLocaleString("id-ID", {minimumFractionDigits: d, maximumFractionDigits: d});
 
-/* ---------- Simulasi ---------- */
-const D = DATA.dest;
-$("cityName").textContent = "10 destinasi pertama di " + D[0].city;
+const STATE = {kota: "", destinasiKota: [], benchCache: {}};
+
+async function api(path, body) {
+  const opt = body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)};
+  const resp = await fetch(path, opt);
+  let data = null;
+  try { data = await resp.json(); } catch (e) { data = null; }
+  if (!resp.ok) throw new Error((data && data.error) || ("HTTP " + resp.status));
+  return data;
+}
+
+/* ---------- Simulasi lewat engine C++ ---------- */
+async function muatDestinasi() {
+  const semua = await api("/api/destinations");
+  const kota = [...new Set(semua.destinations.map(d => d.city))].sort();
+  $("city").innerHTML = kota.map(k => `<option value="${k}">${k}</option>`).join("");
+  STATE.kota = kota[0] || "";
+  $("city").value = STATE.kota;
+  $("city").onchange = async e => { STATE.kota = e.target.value; await muatKota(); };
+  await muatKota();
+}
+
+async function muatKota() {
+  const hasil = await api("/api/destinations?city=" + encodeURIComponent(STATE.kota));
+  STATE.destinasiKota = hasil.destinations;
+  $("cityName").textContent = hasil.total + " destinasi di " + STATE.kota;
+}
+
 $("n").oninput = e => $("nv").textContent = e.target.value;
 
-function hav(a, b) {
-  const r = Math.PI / 180, R = 6371;
-  const dl = (b.lat - a.lat) * r, dn = (b.lng - a.lng) * r;
-  const h = Math.sin(dl / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dn / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
+function ruteCard(judul, hasil) {
+  if (!hasil) return "";
+  const r = hasil.best_route;
+  const daftar = r ? r.urutan_nama.map(n => `<li>${n}</li>`).join("") : "";
+  const jarak = r ? fmt(r.total_jarak_km, 2) + " km" : "-";
+  return `<div class="card"><div class="mu">${judul}</div><div class="big">${fmt(hasil.elapsed_ms, 3)} ms</div>
+  <div class="mu">${Number(hasil.total_checked).toLocaleString("id-ID")} permutasi diperiksa</div>
+  <div style="margin-top:8px"><b>Rute terpendek: ${jarak}</b><ol>${daftar}</ol></div></div>`;
 }
-function makeEval(n, ret) {
-  const m = new Float64Array(n * n);
-  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) m[i * n + j] = hav(D[i], D[j]);
-  const st = {best: Infinity, route: null, checked: 0};
-  const ev = a => {
-    let s = 0;
-    for (let i = 0; i < n - 1; i++) s += m[a[i] * n + a[i + 1]];
-    if (ret) s += m[a[n - 1] * n + a[0]];
-    st.checked++;
-    if (s < st.best) { st.best = s; st.route = a.slice(); }
-  };
-  return {ev, st};
-}
-function heapIter(n, ev) {
-  const a = Array.from({length: n}, (_, i) => i), c = new Array(n).fill(0);
-  ev(a);
-  let i = 1;
-  while (i < n) {
-    if (c[i] < i) {
-      const k = i % 2 === 0 ? 0 : c[i], t = a[k]; a[k] = a[i]; a[i] = t;
-      ev(a); c[i]++; i = 1;
-    } else { c[i] = 0; i++; }
-  }
-}
-function heapRec(n, ev) {
-  const a = Array.from({length: n}, (_, i) => i);
-  const go = k => {
-    if (k === 1) { ev(a); return; }
-    go(k - 1);
-    for (let i = 0; i < k - 1; i++) {
-      const j = k % 2 === 0 ? i : 0, t = a[j]; a[j] = a[k - 1]; a[k - 1] = t;
-      go(k - 1);
+
+$("run").onclick = async () => {
+  const n = +$("n").value;
+  const kembali = $("ret").value === "1";
+  const algo = $("algo").value;
+  const ids = STATE.destinasiKota.slice(0, n).map(d => d.place_id);
+  $("out").textContent = "Menghitung di engine C++…";
+  $("run").disabled = true;
+  try {
+    const hasil = await api("/api/run", {
+      ids,
+      algo: algo === "iter" ? "iteratif" : algo === "rec" ? "rekursif" : "keduanya",
+      mode: "exhaustive",
+      kembali_ke_awal: kembali
+    });
+    const kartu = [];
+    if (hasil.iteratif) kartu.push(ruteCard("Iteratif", hasil.iteratif));
+    if (hasil.rekursif) kartu.push(ruteCard("Rekursif", hasil.rekursif));
+    let catatan = "";
+    if (hasil.iteratif && hasil.rekursif) {
+      const rasio = hasil.rekursif.elapsed_ms / Math.max(hasil.iteratif.elapsed_ms, 1e-9);
+      catatan = `<p style="margin-top:12px">Rasio rekursif / iteratif: <b>${fmt(rasio, 2)}×</b></p>`;
     }
-  };
-  go(n);
-}
-function time(fn, n, ret) {
-  const {ev, st} = makeEval(n, ret);
-  const t0 = performance.now(); fn(n, ev); const ms = performance.now() - t0;
-  return {ms, ...st};
-}
-function card(title, r) {
-  return `<div class="card"><div class="mu">${title}</div><div class="big">${fmt(r.ms, 1)} ms</div>
-  <div class="mu">${r.checked.toLocaleString("id-ID")} permutasi diperiksa</div>
-  <div style="margin-top:8px"><b>Rute terpendek: ${fmt(r.best, 2)} km</b><ol>${r.route.map(i => `<li>${D[i].name}</li>`).join("")}</ol></div></div>`;
-}
-$("run").onclick = () => {
-  const n = +$("n").value, ret = $("ret").value === "1", algo = $("algo").value;
-  $("out").innerHTML = "Menghitung…";
-  setTimeout(() => {
-    const out = [];
-    let ri = null, rr = null;
-    if (algo !== "rec") { ri = time(heapIter, n, ret); out.push(card("Iteratif", ri)); }
-    if (algo !== "iter") { rr = time(heapRec, n, ret); out.push(card("Rekursif", rr)); }
-    let note = "";
-    if (ri && rr) note = `<p style="margin-top:12px">Rasio rekursif / iteratif: <b>${fmt(rr.ms / Math.max(ri.ms, 0.001), 2)}×</b></p>`;
-    $("out").innerHTML = `<div class="res">${out.join("")}</div>${note}`;
-  }, 30);
+    $("out").innerHTML = `<div class="res">${kartu.join("")}</div>${catatan}`;
+  } catch (e) {
+    $("out").textContent = "Gagal: " + e.message;
+  } finally {
+    $("run").disabled = false;
+  }
 };
 
-/* ---------- Benchmark ---------- */
-function rows() { return DATA.bench.filter(r => r.mode === mode); }
+/* ---------- Benchmark lewat engine C++ ---------- */
+async function benchMode(m) {
+  if (STATE.benchCache[m]) return STATE.benchCache[m];
+  const body = {max_n: 11, repeats: 3, mode: m === "exhaustive" ? "exhaustive" : "filter_budget"};
+  if (m === "filter_best_case") body.max_jarak_km = 1000000000;
+  if (m === "filter_worst_case") body.max_budget = 1;
+  const data = await api("/api/benchmark", body);
+  STATE.benchCache[m] = data;
+  return data;
+}
+
 function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
-function drawChart() {
-  const r = rows();
+
+function drawChart(rows) {
   if (chart) chart.destroy();
   const tx = css("--mu"), bd = css("--bd");
   chart = new Chart($("ch"), {
     type: "line",
-    data: {labels: r.map(x => x.n), datasets: [
-      {label: "Iteratif", data: r.map(x => x.iter), borderColor: css("--ac"), backgroundColor: css("--ac"), tension: .2},
-      {label: "Rekursif", data: r.map(x => x.rec), borderColor: css("--ac2"), backgroundColor: css("--ac2"), tension: .2}]},
+    data: {labels: rows.map(x => x.n), datasets: [
+      {label: "Iteratif", data: rows.map(x => x.iter_ms), borderColor: css("--ac"), backgroundColor: css("--ac"), tension: .2},
+      {label: "Rekursif", data: rows.map(x => x.rec_ms), borderColor: css("--ac2"), backgroundColor: css("--ac2"), tension: .2}]},
     options: {responsive: true, maintainAspectRatio: false, animation: false,
       plugins: {legend: {labels: {color: tx}}},
       scales: {
@@ -188,20 +196,54 @@ function drawChart() {
         y: {type: scale, title: {display: true, text: "Waktu rata-rata (ms)", color: tx}, ticks: {color: tx}, grid: {color: bd}}}}
   });
 }
-function drawTable() {
-  const r = rows();
+
+function drawTable(rows) {
   $("tb").innerHTML = "<tr><th>n</th><th>Diperiksa</th><th>Iteratif (ms)</th><th>Rekursif (ms)</th><th>Rek/Iter</th></tr>" +
-    r.map(x => `<tr><td>${x.n}</td><td>${x.checked.toLocaleString("id-ID")}</td><td>${fmt(x.iter, 4)}</td><td>${fmt(x.rec, 4)}</td><td>${fmt(x.ratio, 3)}</td></tr>`).join("");
+    rows.map(x => {
+      const rasio = x.iter_ms > 0 ? x.rec_ms / x.iter_ms : 0;
+      return `<tr><td>${x.n}</td><td>${Number(x.checked_iter).toLocaleString("id-ID")}</td><td>${fmt(x.iter_ms, 4)}</td><td>${fmt(x.rec_ms, 4)}</td><td>${fmt(rasio, 3)}</td></tr>`;
+    }).join("");
 }
+
 function drawModes() {
   $("modes").innerHTML = Object.keys(MODES).map(k => `<button data-m="${k}" class="${k === mode ? "on" : ""}">${MODES[k]}</button>`).join("");
   $("modes").querySelectorAll("button").forEach(b => b.onclick = () => { mode = b.dataset.m; refresh(); });
 }
-function refresh() { drawModes(); drawChart(); drawTable(); }
-$("lin").onclick = () => { scale = "linear"; $("lin").className = "on"; $("log").className = ""; drawChart(); };
-$("log").onclick = () => { scale = "logarithmic"; $("log").className = "on"; $("lin").className = ""; drawChart(); };
-window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawChart);
-refresh();
+
+let refreshToken = 0;
+async function refresh() {
+  drawModes();
+  const token = ++refreshToken;
+  $("tb").innerHTML = "<tr><td>Memuat benchmark dari engine C++…</td></tr>";
+  try {
+    const rows = await benchMode(mode);
+    if (token !== refreshToken) return;
+    drawChart(rows);
+    drawTable(rows);
+  } catch (e) {
+    if (token !== refreshToken) return;
+    $("tb").innerHTML = `<tr><td>Gagal memuat benchmark: ${e.message}</td></tr>`;
+    if (chart) { chart.destroy(); chart = null; }
+  }
+}
+
+$("lin").onclick = () => { scale = "linear"; $("lin").className = "on"; $("log").className = ""; refreshChartOnly(); };
+$("log").onclick = () => { scale = "logarithmic"; $("log").className = "on"; $("lin").className = ""; refreshChartOnly(); };
+function refreshChartOnly() {
+  const rows = STATE.benchCache[mode];
+  if (rows) drawChart(rows);
+}
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", refreshChartOnly);
+
+(async () => {
+  try {
+    await muatDestinasi();
+  } catch (e) {
+    $("cityName").textContent = "server C++ tidak berjalan";
+    $("out").textContent = "Tidak bisa menghubungi API: " + e.message + ". Jalankan build\\server.exe lalu buka http://127.0.0.1:8080.";
+  }
+  refresh();
+})();
 </script>
 </body>
 </html>
