@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Grafik Benchmark Heap's Algorithm</title>
+<style>
+  body { margin: 24px; background: #ffffff; font-family: "Segoe UI", Arial, sans-serif; color: #222; }
+  h1 { font-size: 20px; margin: 0 0 4px 0; }
+  .sub { font-size: 12px; color: #666; margin-bottom: 18px; }
+  .grid { display: grid; grid-template-columns: 540px 540px; gap: 20px; }
+  .card { border: 1px solid #ddd; border-radius: 6px; padding: 10px 12px 6px 12px; background: #fff; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<h1>Perbandingan Heap's Algorithm Iteratif vs Rekursif</h1>
+<div class="sub">Sumber: perhitungan teoretis (Tabel 5.1) dan results/benchmark_results.csv (EXHAUSTIVE, rata-rata).</div>
+<div class="grid">
+  <div class="card"><canvas id="c1" width="516" height="330"></canvas></div>
+  <div class="card"><canvas id="c2" width="516" height="330"></canvas></div>
+  <div class="card"><canvas id="c3" width="516" height="330"></canvas></div>
+  <div class="card"><canvas id="c4" width="516" height="330"></canvas></div>
+</div>
+<script>
+const NS = [1,2,3,4,5,6,7,8,9,10,11];
+const FAKT = [1,2,6,24,120,720,5040,40320,362880,3628800,39916800];
+const W_ITER = [0,2,9,40,205,1236,8659,69280,623529,6235300,68588311];
+const C_REK = [1,3,10,41,206,1237,8660,69281,623530,6235301,68588312];
+const RT_ITER = [0.0000,0.0000,0.0001,0.0004,0.0009,0.0054,0.0372,0.3152,3.0135,31.8427,399.1124];
+const RT_REK  = [0.0000,0.0000,0.0001,0.0005,0.0011,0.0077,0.0548,0.4575,4.1753,43.2826,523.7378];
+
+function fmtOps(v) {
+  if (v >= 1e6) { const x = v / 1e6; return (x % 1 === 0 ? x : x.toFixed(1)) + " jt"; }
+  if (v >= 1e3) { const x = v / 1e3; return (x % 1 === 0 ? x : x.toFixed(0)) + " rb"; }
+  return String(Math.round(v));
+}
+function fmtMs(v) {
+  if (v < 1) { const us = v * 1000; return (us < 10 ? us.toFixed(1) : us.toFixed(0)) + " µs"; }
+  if (v < 1000) return (v < 10 ? v.toFixed(1) : v.toFixed(0)) + " ms";
+  return (v / 1000).toFixed(1) + " s";
+}
+function niceMax(v) {
+  if (v <= 0) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  const m = v / p;
+  const s = m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10;
+  return s * p;
+}
+
+function drawChart(id, opt) {
+  const cv = document.getElementById(id);
+  const ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  const padL = 62, padR = 14, padT = 54, padB = 40;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+
+  // judul + subjudul
+  ctx.fillStyle = "#111";
+  ctx.font = "bold 14px Segoe UI, Arial";
+  ctx.fillText(opt.title, 12, 20);
+  ctx.font = "11px Segoe UI, Arial";
+  ctx.fillStyle = "#777";
+  ctx.fillText(opt.sub, 12, 36);
+
+  // legenda
+  let lx = 12;
+  ctx.font = "11px Segoe UI, Arial";
+  for (const s of opt.series) {
+    ctx.fillStyle = s.color; ctx.fillRect(lx, 44, 14, 3);
+    ctx.fillStyle = "#444"; ctx.fillText(s.label, lx + 19, 48);
+    lx += 19 + ctx.measureText(s.label).width + 16;
+  }
+
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const x0 = padL, y0 = padT;
+
+  const vals = [];
+  for (const s of opt.series) for (const p of s.points) if (!isNaN(p[1])) vals.push(p[1]);
+  const rawMax = Math.max(...vals);
+  const useLog = !!opt.log;
+  const logMin = useLog ? Math.floor(Math.log10(Math.max(1e-4, Math.min(...vals.filter(v => v > 0))))) : 0;
+  const logMax = useLog ? Math.ceil(Math.log10(rawMax)) : 0;
+  const yMaxLin = niceMax(rawMax * 1.05);
+
+  const yMap = (v) => {
+    if (!useLog) return y0 + plotH - (v / yMaxLin) * plotH;
+    let lv = Math.log10(Math.max(v, Math.pow(10, logMin)));
+    lv = Math.min(lv, logMax);
+    return y0 + plotH - ((lv - logMin) / (logMax - logMin)) * plotH;
+  };
+  const xMap = (i) => x0 + (i / (NS.length - 1)) * plotW;
+
+  // grid + sumbu Y
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  ctx.font = "10px Segoe UI, Arial";
+  if (!useLog) {
+    const steps = 5;
+    for (let t = 0; t <= steps; t++) {
+      const v = (yMaxLin / steps) * t;
+      const y = yMap(v);
+      ctx.strokeStyle = t === 0 ? "#999" : "#eee";
+      ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + plotW, y); ctx.stroke();
+      ctx.fillStyle = "#555"; ctx.fillText(opt.yFmt(v), x0 - 6, y);
+    }
+  } else {
+    for (let e = logMin; e <= logMax; e++) {
+      const v = Math.pow(10, e);
+      const y = yMap(v);
+      ctx.strokeStyle = e === logMin ? "#999" : "#eee";
+      ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + plotW, y); ctx.stroke();
+      ctx.fillStyle = "#555"; ctx.fillText(opt.yFmt(v), x0 - 6, y);
+    }
+  }
+
+  // sumbu X
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (let i = 0; i < NS.length; i++) {
+    const x = xMap(i);
+    ctx.strokeStyle = "#f2f2f2";
+    ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y0 + plotH); ctx.stroke();
+    ctx.fillStyle = "#555"; ctx.fillText(String(NS[i]), x, y0 + plotH + 8);
+  }
+  ctx.strokeStyle = "#999";
+  ctx.beginPath(); ctx.moveTo(x0, y0 + plotH); ctx.lineTo(x0 + plotW, y0 + plotH); ctx.stroke();
+  ctx.fillStyle = "#444"; ctx.font = "11px Segoe UI, Arial";
+  ctx.fillText(opt.xLabel, x0 + plotW / 2, y0 + plotH + 22);
+
+  // garis data
+  for (const s of opt.series) {
+    ctx.strokeStyle = s.color; ctx.lineWidth = 2; ctx.beginPath();
+    let started = false;
+    for (const p of s.points) {
+      if (isNaN(p[1])) continue;
+      const x = xMap(p[0] - 1), y = yMap(p[1]);
+      if (!started) { ctx.moveTo(x, y); started = true; } else { ctx.lineTo(x, y); }
+    }
+    ctx.stroke();
+    ctx.fillStyle = s.color;
+    for (const p of s.points) {
+      if (isNaN(p[1])) continue;
+      const x = xMap(p[0] - 1), y = yMap(p[1]);
+      ctx.beginPath(); ctx.arc(x, y, 2.6, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+}
+
+const opsSeries = [
+  { label: "n! (permutasi)", color: "#1f77b4", points: NS.map((n, i) => [n, FAKT[i]]) },
+  { label: "W(n) iterasi loop", color: "#d62728", points: NS.map((n, i) => [n, W_ITER[i]]) },
+  { label: "C(n) panggilan rekursif", color: "#2ca02c", points: NS.map((n, i) => [n, C_REK[i]]) }
+];
+const rtSeries = [
+  { label: "Iteratif", color: "#1f77b4", points: NS.map((n, i) => [n, RT_ITER[i]]) },
+  { label: "Rekursif", color: "#d62728", points: NS.map((n, i) => [n, RT_REK[i]]) }
+];
+
+drawChart("c1", { title: "Operasi Teoretis (skala linear)", sub: "n = 1..11", series: opsSeries, log: false, yFmt: fmtOps, xLabel: "n" });
+drawChart("c2", { title: "Operasi Teoretis (skala logaritmik)", sub: "n = 1..11", series: opsSeries, log: true, yFmt: fmtOps, xLabel: "n" });
+drawChart("c3", { title: "Running Time EXHAUSTIVE (skala linear)", sub: "rata-rata ms, satu perangkat uji", series: rtSeries, log: false, yFmt: fmtMs, xLabel: "n" });
+drawChart("c4", { title: "Running Time EXHAUSTIVE (skala logaritmik)", sub: "rata-rata ms, satu perangkat uji", series: rtSeries, log: true, yFmt: fmtMs, xLabel: "n" });
+</script>
+</body>
+</html>

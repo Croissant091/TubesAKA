@@ -17,7 +17,7 @@ Thumbs.db
 .vscode/
 .idea/
 
- Prerequisites
+# Prerequisites
 *.d
 
 # Compiled executables & Object files
