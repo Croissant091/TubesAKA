@@ -1,8 +1,12 @@
 #include "dataset.h"
 
+#include <array>
 #include <cstddef>
+#include <exception>
 #include <fstream>
 #include <string>
+
+namespace {
 
 // Hapus spasi/tab di awal dan akhir teks
 std::string rapikanSpasi(std::string teks) {
@@ -110,7 +114,8 @@ bool bacaSatuBarisCSV(std::ifstream& file, std::string& baris) {
 }
 
 // Pecah satu baris CSV berdasarkan koma (aman jika ada koma di dalam "...")
-int pecahKolomCSV(const std::string& baris, std::string kolom[], int max_kolom) {
+int pecahKolomCSV(const std::string& baris,
+                  std::array<std::string, MAX_KOLOM_CSV>& kolom) {
     int jumlah = 0;
     std::string isi = "";
     bool dalam_kutip = false;
@@ -126,7 +131,7 @@ int pecahKolomCSV(const std::string& baris, std::string kolom[], int max_kolom) 
                 dalam_kutip = !dalam_kutip;
             }
         } else if (ch == ',' && !dalam_kutip) {
-            if (jumlah < max_kolom) {
+            if (jumlah < static_cast<int>(MAX_KOLOM_CSV)) {
                 kolom[jumlah] = isi;
                 jumlah++;
             }
@@ -136,7 +141,7 @@ int pecahKolomCSV(const std::string& baris, std::string kolom[], int max_kolom) 
         }
     }
 
-    if (jumlah < max_kolom) {
+    if (jumlah < static_cast<int>(MAX_KOLOM_CSV)) {
         kolom[jumlah] = isi;
         jumlah++;
     }
@@ -144,12 +149,16 @@ int pecahKolomCSV(const std::string& baris, std::string kolom[], int max_kolom) 
     return jumlah;
 }
 
-std::string ambilKolom(std::string kolom[], int jml_kolom, int idx) {
+std::string ambilKolom(const std::array<std::string, MAX_KOLOM_CSV>& kolom,
+                       int jml_kolom,
+                       int idx) {
     if (idx >= 0 && idx < jml_kolom) {
         return rapikanSpasi(kolom[idx]);
     }
     return "";
 }
+
+} // namespace
 
 bool loadDatasetCSV(const std::string& path_csv,
                     DestList& out_data,
@@ -171,9 +180,8 @@ bool loadDatasetCSV(const std::string& path_csv,
         return false;
     }
 
-    const int MAX_KOLOM = 25;
-    std::string header[MAX_KOLOM];
-    int jml_header = pecahKolomCSV(baris_header, header, MAX_KOLOM);
+    std::array<std::string, MAX_KOLOM_CSV> header{};
+    int jml_header = pecahKolomCSV(baris_header, header);
 
     int idx_id = -1;
     int idx_name = -1;
@@ -212,19 +220,17 @@ bool loadDatasetCSV(const std::string& path_csv,
     }
 
     std::string baris;
-    std::string kolom[MAX_KOLOM];
+    std::array<std::string, MAX_KOLOM_CSV> kolom{};
 
     while (out_jumlah < MAX_DESTINASI && bacaSatuBarisCSV(file, baris)) {
         if (rapikanSpasi(baris) != "") {
-            int jml_kolom = pecahKolomCSV(baris, kolom, MAX_KOLOM);
+            int jml_kolom = pecahKolomCSV(baris, kolom);
             std::string str_id = ambilKolom(kolom, jml_kolom, idx_id);
 
             if (apakahAngkaBulat(str_id)) {
-                Destinasi d;
-                d.place_id = std::stoi(str_id);
-                d.place_name = ambilKolom(kolom, jml_kolom, idx_name);
-                d.category = ambilKolom(kolom, jml_kolom, idx_category);
-                d.city = ambilKolom(kolom, jml_kolom, idx_city);
+                bool baris_valid = true;
+                Destinasi d{};
+                d.place_id = 0;
                 d.price = 0;
                 d.rating = 0.0;
                 d.lat = 0.0;
@@ -235,21 +241,32 @@ bool loadDatasetCSV(const std::string& path_csv,
                 std::string str_lat = ambilKolom(kolom, jml_kolom, idx_lat);
                 std::string str_lon = ambilKolom(kolom, jml_kolom, idx_lon);
 
-                if (apakahAngka(str_price)) {
-                    d.price = (long long)std::stod(str_price);
-                }
-                if (apakahAngka(str_rating)) {
-                    d.rating = std::stod(str_rating);
-                }
-                if (apakahAngka(str_lat)) {
-                    d.lat = std::stod(str_lat);
-                }
-                if (apakahAngka(str_lon)) {
-                    d.lon = std::stod(str_lon);
+                try {
+                    d.place_id = std::stoi(str_id);
+                    d.place_name = ambilKolom(kolom, jml_kolom, idx_name);
+                    d.category = ambilKolom(kolom, jml_kolom, idx_category);
+                    d.city = ambilKolom(kolom, jml_kolom, idx_city);
+
+                    if (apakahAngka(str_price)) {
+                        d.price = static_cast<long long>(std::stod(str_price));
+                    }
+                    if (apakahAngka(str_rating)) {
+                        d.rating = std::stod(str_rating);
+                    }
+                    if (apakahAngka(str_lat)) {
+                        d.lat = std::stod(str_lat);
+                    }
+                    if (apakahAngka(str_lon)) {
+                        d.lon = std::stod(str_lon);
+                    }
+                } catch (const std::exception&) {
+                    baris_valid = false;
                 }
 
-                out_data[out_jumlah] = d;
-                out_jumlah++;
+                if (baris_valid) {
+                    out_data[out_jumlah] = d;
+                    out_jumlah++;
+                }
             }
         }
     }

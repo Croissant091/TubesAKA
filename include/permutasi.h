@@ -5,9 +5,9 @@
 #include <string>
 #include <array>
 
-const int MAX_DESTINASI = 500;  // dataset 437 row
-const int MAX_N = 15;           // n > 12 laptop mati
-const int MAX_SAMPEL = 120;     // 5! = 120 rute
+constexpr int MAX_DESTINASI = 500;  // dataset 437 row
+constexpr int MAX_N = 15;           // n > 12 laptop mati
+constexpr int MAX_SAMPEL = 120;     // 5! = 120 rute
 
 struct Destinasi{
     int place_id;

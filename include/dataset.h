@@ -4,8 +4,12 @@
 #include "permutasi.h"
 #include <string>
 #include <array>
+#include <cstddef>
 
 constexpr int MAX_KOTA = 15; // ada 5 kota di dataset
+
+// batas kolom CSV yang dibaca loader
+constexpr std::size_t MAX_KOLOM_CSV = 25;
 
 // using alias arrays
 using CityList = std::array<std::string, MAX_KOTA>;
