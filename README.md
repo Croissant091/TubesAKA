@@ -67,13 +67,25 @@ Catatan pengukuran:
 - Jumlah pengulangan: 30× untuk `n <= 6`, 20× (`n = 7`), 10× (`n = 8`), 3× (`n = 9`), 1× untuk `n >= 10`.
 - Hasil diakumulasi (checksum) agar tidak dihapus optimasi `-O2`.
 
+### Output Benchmark
+
+Di layar, setiap sel menampilkan **rata-rata (min - max)** waktu satu eksekusi, dengan satuan otomatis (`us` untuk mikrodetik jika rata-rata < 1 ms, `ms` untuk milidetik), misalnya:
+
+```
+n   mode               rep  checked    iteratif (avg, min-max)         rekursif (avg, min-max)         rek/iter
+10  exhaustive         1    3628800    32.871 (32.871 - 32.871) ms     48.694 (48.694 - 48.694) ms     1.481
+```
+
+Untuk `n <= 9` dengan beberapa pengulangan, rentang `min - max` memperlihatkan sebaran waktu antar-eksekusi.
+
 ### Kolom CSV (`results/benchmark_results.csv`)
 
-`n, mode, total_perms, repeats, iter_ms, rec_ms, checked_iter, checked_rec, feasible_iter, feasible_rec, iter_us_per_route, rec_us_per_route, rec_over_iter`
+`n, mode, total_perms, repeats, iter_avg_ms, iter_min_ms, iter_max_ms, rec_avg_ms, rec_min_ms, rec_max_ms, checked_iter, checked_rec, feasible_iter, feasible_rec, iter_us_per_route, rec_us_per_route, rec_over_iter`
 
-- `iter_ms`, `rec_ms`: rata-rata waktu per eksekusi (ms).
+- `iter_avg_ms`, `iter_min_ms`, `iter_max_ms`: rata-rata, minimum, dan maksimum waktu iteratif per eksekusi (ms).
+- `rec_avg_ms`, `rec_min_ms`, `rec_max_ms`: rata-rata, minimum, dan maksimum waktu rekursif per eksekusi (ms).
 - `checked_*`: jumlah permutasi yang benar-benar diperiksa.
 - `*_us_per_route`: waktu rata-rata per permutasi yang diperiksa (mikrodetik).
-- `rec_over_iter`: rasio `rec_ms / iter_ms` (> 1 berarti rekursif lebih lambat).
+- `rec_over_iter`: rasio `rec_avg_ms / iter_avg_ms` (> 1 berarti rekursif lebih lambat).
 
 > Angka absolut bergantung pada perangkat; jalankan ulang benchmark final di satu laptop yang sama untuk laporan.

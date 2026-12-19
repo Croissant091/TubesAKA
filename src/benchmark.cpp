@@ -1,10 +1,12 @@
 #include "dataset.h"
 #include "permutasi.h"
 
+#include <cmath>
 #include <exception>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <string>
 
 namespace {
@@ -14,8 +16,12 @@ struct BarisBenchmark {
     std::string mode;
     long long total_perms;
     int repeats;
-    double iter_ms;
-    double rec_ms;
+    double iter_avg_ms;
+    double iter_min_ms;
+    double iter_max_ms;
+    double rec_avg_ms;
+    double rec_min_ms;
+    double rec_max_ms;
     long long checked_iter;
     long long checked_rec;
     long long feasible_iter;
@@ -79,6 +85,10 @@ void ukurSatuMode(const ActiveDest& aktif,
 
     double total_iter = 0.0;
     double total_rec = 0.0;
+    double iter_min = 0.0;
+    double iter_max = 0.0;
+    double rec_min = 0.0;
+    double rec_max = 0.0;
     long long checked_iter = 0;
     long long checked_rec = 0;
     long long feasible_iter = 0;
@@ -93,6 +103,19 @@ void ukurSatuMode(const ActiveDest& aktif,
 
         total_iter = total_iter + hi.elapsed_ms;
         total_rec = total_rec + hr.elapsed_ms;
+        if (r == 0 || hi.elapsed_ms < iter_min) {
+            iter_min = hi.elapsed_ms;
+        }
+        if (r == 0 || hi.elapsed_ms > iter_max) {
+            iter_max = hi.elapsed_ms;
+        }
+        if (r == 0 || hr.elapsed_ms < rec_min) {
+            rec_min = hr.elapsed_ms;
+        }
+        if (r == 0 || hr.elapsed_ms > rec_max) {
+            rec_max = hr.elapsed_ms;
+        }
+
         checked_iter = hi.total_checked;
         checked_rec = hr.total_checked;
         feasible_iter = hi.total_feasible;
@@ -123,8 +146,12 @@ void ukurSatuMode(const ActiveDest& aktif,
     out.mode = mode;
     out.total_perms = faktorial(n);
     out.repeats = repeats;
-    out.iter_ms = total_iter / static_cast<double>(repeats);
-    out.rec_ms = total_rec / static_cast<double>(repeats);
+    out.iter_avg_ms = total_iter / static_cast<double>(repeats);
+    out.iter_min_ms = iter_min;
+    out.iter_max_ms = iter_max;
+    out.rec_avg_ms = total_rec / static_cast<double>(repeats);
+    out.rec_min_ms = rec_min;
+    out.rec_max_ms = rec_max;
     out.checked_iter = checked_iter;
     out.checked_rec = checked_rec;
     out.feasible_iter = feasible_iter;
@@ -139,6 +166,25 @@ std::string formatTitik(const std::string& mode) {
         }
     }
     return hasil;
+}
+
+// Format "rata-rata (min - max) satuan" dalam mikrodetik atau milidetik otomatis.
+std::string formatWaktu(double avg_ms, double min_ms, double max_ms, bool pakai_mikro) {
+    double faktor = 1000.0;
+    std::string satuan = "us";
+    if (!pakai_mikro) {
+        faktor = 1.0;
+        satuan = "ms";
+    }
+
+    double avg = avg_ms * faktor;
+    double minv = min_ms * faktor;
+    double maxv = max_ms * faktor;
+
+    std::ostringstream oss;
+    oss << std::fixed << std::setprecision(3)
+        << avg << " (" << minv << " - " << maxv << ") " << satuan;
+    return oss.str();
 }
 
 } // namespace
@@ -190,7 +236,8 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    csv << "n,mode,total_perms,repeats,iter_ms,rec_ms,checked_iter,checked_rec,"
+    csv << "n,mode,total_perms,repeats,iter_avg_ms,iter_min_ms,iter_max_ms,"
+            "rec_avg_ms,rec_min_ms,rec_max_ms,checked_iter,checked_rec,"
             "feasible_iter,feasible_rec,iter_us_per_route,rec_us_per_route,rec_over_iter\n";
 
     const int jumlah_mode = 3;
@@ -198,15 +245,19 @@ int main(int argc, char* argv[]) {
         "exhaustive", "filter_best_case", "filter_worst_case"
     };
 
-    std::cout << "Benchmark Heap Iteratif vs Rekursif (batas_sampel = 0)\n";
-    std::cout << "Dataset: " << jumlah_data << " destinasi, max_n = " << max_n << "\n\n";
-    std::cout << std::left << std::setw(3) << "n"
-              << std::setw(20) << "mode"
-              << std::setw(12) << "repeats"
-              << std::setw(14) << "iter_ms"
-              << std::setw(14) << "rec_ms"
-              << std::setw(16) << "checked"
-              << "rec/iter\n";
+    std::cout << "Benchmark Heap Iteratif vs Rekursif (batas_sampel = 0, steady_clock)\n";
+    std::cout << "Dataset: " << jumlah_data << " destinasi | max_n = " << max_n << "\n";
+    std::cout << "Setiap sel: rata-rata (min - max) waktu satu eksekusi.\n\n";
+
+    std::cout << std::left
+              << std::setw(3) << "n"
+              << std::setw(19) << "mode"
+              << std::setw(5) << "rep"
+              << std::setw(11) << "checked"
+              << std::setw(32) << "iteratif (avg, min-max)"
+              << std::setw(32) << "rekursif (avg, min-max)"
+              << "rek/iter\n";
+    std::cout << std::string(108, '-') << "\n";
 
     double checksum = 0.0;
     bool konsisten = true;
@@ -257,31 +308,37 @@ int main(int argc, char* argv[]) {
             double rec_us_per_route = 0.0;
             double rasio = 0.0;
             if (baris.checked_iter > 0) {
-                iter_us_per_route = baris.iter_ms * 1000.0 / static_cast<double>(baris.checked_iter);
+                iter_us_per_route = baris.iter_avg_ms * 1000.0 / static_cast<double>(baris.checked_iter);
             }
             if (baris.checked_rec > 0) {
-                rec_us_per_route = baris.rec_ms * 1000.0 / static_cast<double>(baris.checked_rec);
+                rec_us_per_route = baris.rec_avg_ms * 1000.0 / static_cast<double>(baris.checked_rec);
             }
-            if (baris.iter_ms > 0.0) {
-                rasio = baris.rec_ms / baris.iter_ms;
+            if (baris.iter_avg_ms > 0.0) {
+                rasio = baris.rec_avg_ms / baris.iter_avg_ms;
             }
 
             csv << std::fixed << std::setprecision(4)
                 << baris.n << "," << baris.mode << "," << baris.total_perms << ","
-                << baris.repeats << "," << baris.iter_ms << "," << baris.rec_ms << ","
+                << baris.repeats << ","
+                << baris.iter_avg_ms << "," << baris.iter_min_ms << "," << baris.iter_max_ms << ","
+                << baris.rec_avg_ms << "," << baris.rec_min_ms << "," << baris.rec_max_ms << ","
                 << baris.checked_iter << "," << baris.checked_rec << ","
                 << baris.feasible_iter << "," << baris.feasible_rec << ","
                 << std::setprecision(6) << iter_us_per_route << "," << rec_us_per_route << ","
                 << std::setprecision(4) << rasio << "\n";
 
-            std::cout << std::left << std::setw(3) << baris.n
-                      << std::setw(20) << formatTitik(baris.mode)
-                      << std::setw(12) << baris.repeats
-                      << std::fixed << std::setprecision(4)
-                      << std::setw(14) << baris.iter_ms
-                      << std::setw(14) << baris.rec_ms
-                      << std::setw(16) << baris.checked_iter
-                      << std::setprecision(3) << rasio << "\n";
+            bool pakai_mikro = (std::fmax(baris.iter_avg_ms, baris.rec_avg_ms) < 1.0);
+            std::string sel_iter = formatWaktu(baris.iter_avg_ms, baris.iter_min_ms, baris.iter_max_ms, pakai_mikro);
+            std::string sel_rek = formatWaktu(baris.rec_avg_ms, baris.rec_min_ms, baris.rec_max_ms, pakai_mikro);
+
+            std::cout << std::left
+                      << std::setw(3) << baris.n
+                      << std::setw(19) << formatTitik(baris.mode)
+                      << std::setw(5) << baris.repeats
+                      << std::setw(11) << baris.checked_iter
+                      << std::setw(32) << sel_iter
+                      << std::setw(32) << sel_rek
+                      << std::fixed << std::setprecision(3) << rasio << "\n";
         }
     }
 
@@ -290,7 +347,7 @@ int main(int argc, char* argv[]) {
     std::cout << "\nHasil disimpan ke: " << path_output << "\n";
     std::cout << "Konsistensi hasil iteratif vs rekursif: " << (konsisten ? "IDENTIK" : "BERBEDA") << "\n";
     std::cout << "Validasi jumlah pemeriksaan per mode: " << (validasi_lengkap ? "SESUAI" : "TIDAK SESUAI") << "\n";
-    std::cout << "Checksum hasil (anti-optimasi): " << std::setprecision(6) << checksum << "\n";
+    std::cout << "Checksum hasil (anti-optimasi): " << std::fixed << std::setprecision(3) << checksum << "\n";
 
     if (!konsisten || !validasi_lengkap) {
         return 1;

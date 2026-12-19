@@ -63,7 +63,7 @@
 
 ## 4. Dataset
 - Sumber mentah: `data/tourism_with_id.csv` (365.796 byte). File `tourism_rating.csv` dan `user.csv` tidak dipakai; `package_tourism.csv` opsional untuk preset demo.
-- Dataset bersih: `data/destinations_clean.csv` (33.084 byte, **437 baris bersih, 0 dilewati**), dihasilkan oleh `script/clean_dataset.py` (folder bernama `script`, tanpa huruf `s`).
+- Dataset bersih: `data/destinations_clean.csv` (33.522 byte, **437 baris bersih, 0 dilewati**), dihasilkan oleh `script/clean_dataset.py` (folder bernama `script`, tanpa huruf `s`).
 - Header `destinations_clean.csv`: `Place_Id,Place_Name,Category,City,Price,Rating,Lat,Long` (koma dalam teks telah dibersihkan, `Description` dan `Time_Minutes` dibuang).
 - Kota unik (5 kota): Jakarta, Bandung, Semarang, Yogyakarta, Surabaya.
 
@@ -73,27 +73,31 @@
 - `POST /api/benchmark` — input `{ "ids": [...], "max_n": 10, "mode": "exhaustive|filter_budget", "repeats": 10 }` → output array `{ n, iter_ms, rec_ms, total_perms }`.
 
 ## 6. Struktur & Status Repositori Saat Ini
-- **Branch aktif:** `enginecpp` (dipisahkan dari `main`).
-- **File yang sudah ada:**
-  - `.gitignore` (pastikan mengabaikan `*.exe`, `*.o`, `build/`)
-  - `README.md` (masih kosong, 0 byte)
+- **Branch aktif:** `enginecpp` (dipisahkan dari `main`; UI/web dikerjakan anggota lain di branch `web`).
+- **File yang sudah ada di `enginecpp`:**
+  - `.gitignore` (mengabaikan `*.exe`, `*.o`, `*.obj`, `build/`)
+  - `README.md` (sudah terisi: deskripsi, cara build/run engine, cakupan uji, format benchmark & CSV)
   - `data/tourism_with_id.csv` dan `data/destinations_clean.csv`
   - `script/clean_dataset.py`
-  - `include/dataset.h` (1.143 byte di repo) dan `include/permutasi.h` (2.979 byte di repo)
-  - `src/dataset.cpp` (10.319 byte di repo) dan `src/permutasi.cpp` (7.350 byte di repo, gabungan common + iteratif + rekursif)
-- **Hal yang wajib diaudit pertama oleh OpenCode:**
-  - Periksa langsung isi keempat file C++ di atas: pastikan tidak ada fungsi duplikat atau `main()` tertinggal di `dataset.cpp`, tidak ada variabel global, tidak ada `break`/`continue`, tidak ada `std::next_permutation()`, serta pengukuran waktu terpisah dari I/O.
-  - Periksa `git status` dan `git diff` untuk memastikan kesinkronan file lokal dengan GitHub.
-- **Belum tersedia:** `src/test_sanity.cpp`, `src/benchmark.cpp`, `results/benchmark_results.csv`, `include/httplib.h`, `src/server.cpp`, folder `web/` (`index.html`, `style.css`, `app.js`), dan isi `README.md`.
+  - `include/dataset.h` dan `include/permutasi.h` (konstanta `constexpr`, struct, alias array, deklarasi fungsi)
+  - `src/dataset.cpp` (loader CSV + filter kota + pilihById; helper internal via anonymous namespace)
+  - `src/permutasi.cpp` (Haversine, `createMatriksJarak`, evaluasi rute, Heap iteratif & rekursif; timer `steady_clock`)
+  - `src/test_sanity.cpp` (115 pengujian: n=1..5, fokus n=3/4/5; exhaustive, best case, worst case)
+  - `src/benchmark.cpp` (n=1..11; mode `exhaustive`, `filter_best_case`, `filter_worst_case`; output rata-rata + min–max; ekspor CSV)
+  - `results/benchmark_results.csv` (hasil run n=1..11, kolom `*_avg_ms`, `*_min_ms`, `*_max_ms`, `checked_*`, `feasible_*`, `*_us_per_route`, `rec_over_iter`)
+- **Hasil verifikasi engine terakhir:**
+  - Kompilasi `g++ -std=c++17 -O2 -Wall -Wextra` bersih tanpa warning untuk semua file engine + tes + benchmark.
+  - `build/test_sanity.exe`: 115 lulus, 0 gagal.
+  - `build/benchmark.exe 11 results/benchmark_results.csv`: hasil iteratif vs rekursif identik, validasi jumlah pemeriksaan sesuai, durasi total ±5 detik.
+  - Audit aturan lolos: tidak ada `std::next_permutation()`, `break`/`continue`, `using namespace std;` di header, variabel global, maupun `high_resolution_clock`.
+- **Belum tersedia di `enginecpp`:** `include/httplib.h`, `src/server.cpp`, folder `web/` (`index.html`, `style.css`, `app.js`). (Catatan: setelah `git fetch`, `origin/web` masih berisi engine hasil merge PR #1 dan belum memuat file web/server.)
 - **Dokumen Laporan:** Google Docs `Laporan AKA` masih memuat kerangka bekas Tubes Struktur Data (MLL/BST bengkel, BAB 7 hilang pada isi, referensi Struktur Data) dan harus dirombak total menjadi 8 BAB AKA setelah angka benchmark final tersedia.
 
 ## 7. Roadmap 6 Fase & Tugas Terdekat
 - **Fase 1 — Kunci Keputusan:** Selesai.
-- **Fase 2 — Repo & Dataset:** Sebagian selesai; sisa isi `README.md`, siapkan `results/` & `web/`, serta sinkronkan branch anggota (`feat/web-ui`, `docs/eksperimen`).
-- **Fase 3 — Engine C++ (PRIORITAS SAAT INI):**
-  1. Audit 4 file C++ yang sudah ada dan pastikan kompilasi `-std=c++17 -O2 -Wall -Wextra` bebas peringatan.
-  2. Buat dan jalankan `src/test_sanity.cpp` untuk menguji `n = 3, 4, 5` (jumlah permutasi tepat `n!`, seluruhnya unik, urutan iteratif dan rekursif identik, serta `filter_budget` *best case* = 1 dan *worst case* = 120).
-  3. Buat `src/benchmark.cpp` untuk `n = 1` hingga `10` atau `11` (`exhaustive`, *best case*, *worst case*) dan ekspor hasil ke `results/benchmark_results.csv`.
-- **Fase 4 — HTTP Backend & Web UI:** Tambahkan `include/httplib.h`, bangun `src/server.cpp` (link `-lws2_32`), dan bangun `web/` (`index.html`, `style.css`, `app.js` + Chart.js) dengan 5 fitur wajib.
+- **Fase 2 — Repo & Dataset:** Selesai untuk engine (`README.md` terisi, `results/` tersedia). `web/` menunggu branch `web`.
+- **Fase 3 — Engine C++:** Selesai. Audit & perbaikan blocker (`total_checked`, `createMatriksJarak`, `steady_clock`, inisialisasi `{}`), `src/test_sanity.cpp` lulus 115/115, `src/benchmark.cpp` + `results/benchmark_results.csv` (n=1..11) sudah dibuat dan divalidasi.
+- **Fase 4 — HTTP Backend & Web UI:** Belum. Tambahkan `include/httplib.h`, bangun `src/server.cpp` (link `-lws2_32`) yang memanggil `dataset.cpp` + `permutasi.cpp`, dan integrasikan dengan `web/` (`index.html`, `style.css`, `app.js` + Chart.js) di branch `web` sesuai kontrak API di bagian 5.
+  - Catatan: format CSV benchmark memakai kolom `iter_avg_ms`/`iter_min_ms`/`iter_max_ms` dan `rec_avg_ms`/`rec_min_ms`/`rec_max_ms`; respons `POST /api/benchmark` tetap mengikuti kontrak `{ n, iter_ms, rec_ms, total_perms }` (bisa memakai nilai rata-rata).
 - **Fase 5 — Rombak Laporan Docs:** Lengkapi cover (judul, kelas, kelompok, NIM) dan ganti seluruh BAB menjadi format AKA berdasarkan hasil eksperimen asli, termasuk penjelasan matematis mengapa `n` tidak dapat mencapai `10.000`.
 - **Fase 6 — Finalisasi:** Jalankan ulang benchmark final di satu laptop yang sama, masukkan data/grafik/screenshot ke laporan dan slide, perbarui Daftar Isi, lalu verifikasi terhadap rubrik penilaian.
