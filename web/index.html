@@ -116,7 +116,11 @@ async function muatDestinasi() {
   $("city").innerHTML = kota.map(k => `<option value="${k}">${k}</option>`).join("");
   STATE.kota = kota[0] || "";
   $("city").value = STATE.kota;
-  $("city").onchange = async e => { STATE.kota = e.target.value; await muatKota(); };
+  $("city").onchange = async e => {
+    STATE.kota = e.target.value;
+    try { await muatKota(); }
+    catch (err) { $("cityName").textContent = "tidak dapat menghubungi server C++ (" + err.message + ")"; }
+  };
   await muatKota();
 }
 
@@ -162,7 +166,7 @@ $("run").onclick = async () => {
     }
     $("out").innerHTML = `<div class="res">${kartu.join("")}</div>${catatan}`;
   } catch (e) {
-    $("out").textContent = "Gagal: " + e.message;
+    $("out").textContent = "Gagal: " + e.message + ". Pastikan server C++ berjalan (build\\server.exe) dan halaman dibuka lewat http://127.0.0.1:8080.";
   } finally {
     $("run").disabled = false;
   }
