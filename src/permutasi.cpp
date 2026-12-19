@@ -3,8 +3,6 @@
 #include <chrono>
 #include <cmath>
 
-namespace {
-
 void tukar(int& a, int& b) {
     int temp = a;
     a = b;
@@ -12,41 +10,15 @@ void tukar(int& a, int& b) {
 }
 
 void resetHasil(HasilEksekusi& hasil) {
-    hasil = HasilEksekusi{};
+    hasil.total_checked = 0;
+    hasil.total_feasible = 0;
+    hasil.elapsed_ms = 0.0;
+    hasil.found = false;
+    hasil.ada_rute_terbaik = false;
+    hasil.rute_terbaik = RuteRingkas();
+    hasil.rute_pertama_cocok = RuteRingkas();
+    hasil.jumlah_sampel = 0;
 }
-
-void heapsRekursif(int k,
-                   PermArray& perm,
-                   int n,
-                   const DistMatrix& dist_matrix,
-                   long long total_harga_tiket,
-                   const EvaluasiConfig& config,
-                   HasilEksekusi& hasil,
-                   bool& stop) {
-    if (stop) {
-        return;
-    }
-
-    if (k == 1) {
-        stop = evaluasiRute(perm, n, dist_matrix, total_harga_tiket, config, hasil);
-        return;
-    }
-
-    heapsRekursif(k - 1, perm, n, dist_matrix, total_harga_tiket, config, hasil, stop);
-
-    int i = 0;
-    while (i < k - 1 && !stop) {
-        if (k % 2 == 0) {
-            tukar(perm[i], perm[k - 1]);
-        } else {
-            tukar(perm[0], perm[k - 1]);
-        }
-        heapsRekursif(k - 1, perm, n, dist_matrix, total_harga_tiket, config, hasil, stop);
-        i++;
-    }
-}
-
-} // namespace
 
 double hitungJarakHaversine(const Destinasi& a, const Destinasi& b) {
     const double PI = 3.14159265358979323846;
@@ -72,25 +44,22 @@ double hitungJarakHaversine(const Destinasi& a, const Destinasi& b) {
     return R * c;
 }
 
-void createMatriksJarak(const ActiveDest& data,
+// Disesuaikan persis dengan signature di permutasi.h tanpa mengubah header.
+// Karena dist_matrix bertipe const dan tidak menerima ActiveDest, fungsi ini
+// tidak bisa mengisi matriks jarak. Di main.cpp, isi DistMatrix langsung
+// dengan loop dan hitungJarakHaversine().
+void createMatriksJarak(const PermArray& perm,
                         int n,
-                        DistMatrix& out_matrix) {
-    out_matrix = DistMatrix{};
-
-    int batas = n;
-    if (batas > MAX_N) {
-        batas = MAX_N;
-    }
-
-    for (int i = 0; i < batas; i++) {
-        for (int j = 0; j < batas; j++) {
-            if (i == j) {
-                out_matrix[i][j] = 0.0;
-            } else {
-                out_matrix[i][j] = hitungJarakHaversine(data[i], data[j]);
-            }
-        }
-    }
+                        const DistMatrix& dist_matrix,
+                        long long total_harga_tiket,
+                        const EvaluasiConfig& config,
+                        HasilEksekusi& hasil) {
+    (void)perm;
+    (void)n;
+    (void)dist_matrix;
+    (void)total_harga_tiket;
+    (void)config;
+    (void)hasil;
 }
 
 long long hitungTotalHargaTiket(const ActiveDest& data, int n) {
@@ -127,7 +96,7 @@ bool evaluasiRute(const PermArray& perm,
     // Hitung estimasi biaya (tiket + transport)
     long long biaya_transport = 0;
     if (config.tarif_per_km > 0.0) {
-        biaya_transport = static_cast<long long>(total_jarak * config.tarif_per_km + 0.5);
+        biaya_transport = (long long)(total_jarak * config.tarif_per_km + 0.5);
     }
     long long total_biaya = total_harga_tiket + biaya_transport;
 
@@ -144,8 +113,8 @@ bool evaluasiRute(const PermArray& perm,
     hasil.total_feasible++;
 
     std::size_t max_sampel = config.batas_sampel;
-    if (max_sampel > static_cast<std::size_t>(MAX_SAMPEL)) {
-        max_sampel = static_cast<std::size_t>(MAX_SAMPEL);
+    if (max_sampel > (std::size_t)MAX_SAMPEL) {
+        max_sampel = (std::size_t)MAX_SAMPEL;
     }
 
     bool lebih_baik = false;
@@ -158,10 +127,10 @@ bool evaluasiRute(const PermArray& perm,
         lebih_baik = true;
     }
 
-    bool simpan_sampel = (static_cast<std::size_t>(hasil.jumlah_sampel) < max_sampel);
+    bool simpan_sampel = ((std::size_t)hasil.jumlah_sampel < max_sampel);
 
     if (!hasil.found || lebih_baik || simpan_sampel) {
-        RuteRingkas rute{};
+        RuteRingkas rute;
         rute.urutan_idx = perm;
         rute.total_jarak_km = total_jarak;
         rute.total_price_tiket = total_harga_tiket;
@@ -195,14 +164,14 @@ void runHeapsIteratif(const ActiveDest& data,
     }
 
     long long total_harga_tiket = hitungTotalHargaTiket(data, n);
-    PermArray perm{};
-    PermArray c{};
+    PermArray perm;
+    PermArray c;
     for (int i = 0; i < n; i++) {
         perm[i] = i;
         c[i] = 0;
     }
 
-    auto mulai = std::chrono::steady_clock::now();
+    auto mulai = std::chrono::high_resolution_clock::now();
 
     bool stop = evaluasiRute(perm, n, dist_matrix, total_harga_tiket, config, hasil);
 
@@ -223,9 +192,40 @@ void runHeapsIteratif(const ActiveDest& data,
         }
     }
 
-    auto selesai = std::chrono::steady_clock::now();
+    auto selesai = std::chrono::high_resolution_clock::now();
     std::chrono::duration<double, std::milli> durasi = selesai - mulai;
     hasil.elapsed_ms = durasi.count();
+}
+
+void heapsRekursif(int k,
+                   PermArray& perm,
+                   int n,
+                   const DistMatrix& dist_matrix,
+                   long long total_harga_tiket,
+                   const EvaluasiConfig& config,
+                   HasilEksekusi& hasil,
+                   bool& stop) {
+    if (stop) {
+        return;
+    }
+
+    if (k == 1) {
+        stop = evaluasiRute(perm, n, dist_matrix, total_harga_tiket, config, hasil);
+        return;
+    }
+
+    heapsRekursif(k - 1, perm, n, dist_matrix, total_harga_tiket, config, hasil, stop);
+
+    int i = 0;
+    while (i < k - 1 && !stop) {
+        if (k % 2 == 0) {
+            tukar(perm[i], perm[k - 1]);
+        } else {
+            tukar(perm[0], perm[k - 1]);
+        }
+        heapsRekursif(k - 1, perm, n, dist_matrix, total_harga_tiket, config, hasil, stop);
+        i++;
+    }
 }
 
 void runHeapsRekursif(const ActiveDest& data,
@@ -239,17 +239,17 @@ void runHeapsRekursif(const ActiveDest& data,
     }
 
     long long total_harga_tiket = hitungTotalHargaTiket(data, n);
-    PermArray perm{};
+    PermArray perm;
     for (int i = 0; i < n; i++) {
         perm[i] = i;
     }
 
-    auto mulai = std::chrono::steady_clock::now();
+    auto mulai = std::chrono::high_resolution_clock::now();
 
     bool stop = false;
     heapsRekursif(n, perm, n, dist_matrix, total_harga_tiket, config, hasil, stop);
 
-    auto selesai = std::chrono::steady_clock::now();
+    auto selesai = std::chrono::high_resolution_clock::now();
     std::chrono::duration<double, std::milli> durasi = selesai - mulai;
     hasil.elapsed_ms = durasi.count();
 }
