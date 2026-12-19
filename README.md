@@ -14,13 +14,14 @@ Kedua varian menghasilkan urutan permutasi dan jumlah swap yang identik (`n! - 1
 ```
 data/        dataset mentah dan bersih (437 destinasi, 5 kota)
 script/      script pembersih dataset (Python)
-include/     header C++ (dataset.h, permutasi.h)
+include/     header C++ (dataset.h, permutasi.h, httplib.h)
 src/         implementasi engine C++ (dataset.cpp, permutasi.cpp)
-             + test_sanity.cpp, benchmark.cpp
+             + test_sanity.cpp, benchmark.cpp, server.cpp
+web/         antarmuka web (index.html)
 results/     hasil benchmark (benchmark_results.csv)
 ```
 
-Folder `web/` dan backend HTTP dikerjakan di branch terpisah (`web`).
+Antarmuka web ada di `web/` dan disajikan oleh `src/server.cpp` (HTTP backend berbasis `cpp-httplib`).
 
 ## Prasyarat
 
@@ -38,6 +39,32 @@ g++ -std=c++17 -O2 -Wall -Wextra -I include src/permutasi.cpp src/dataset.cpp sr
 g++ -std=c++17 -O2 -Wall -Wextra -I include src/permutasi.cpp src/dataset.cpp src/benchmark.cpp -o build/benchmark.exe
 .\build\benchmark.exe 11 results/benchmark_results.csv
 ```
+
+## HTTP Backend & Web UI
+
+```powershell
+# Build server (Windows/MinGW, butuh -lws2_32)
+g++ -std=c++17 -O2 -Wall -Wextra -I include src/server.cpp src/dataset.cpp src/permutasi.cpp -o build/server.exe -lws2_32
+
+# Jalankan (port opsional, default 8080; hanya bind ke 127.0.0.1)
+.\build\server.exe 8080
+# lalu buka http://127.0.0.1:8080
+```
+
+Server menyajikan `web/index.html` sekaligus API JSON berikut:
+
+| Endpoint | Body / Parameter | Keluaran |
+|---|---|---|
+| `GET /api/destinations` | `?city=Bandung` (opsional; kosong = semua) | `{ city, total, destinations: [...] }` |
+| `POST /api/run` | `{ ids: [...], algo: "iteratif\|rekursif\|keduanya", mode: "exhaustive\|filter_budget", max_budget, max_jarak_km, tarif_per_km, kembali_ke_awal }` | `{ n, algo, mode, elapsed_ms, total_checked, total_feasible, ditemukan, iteratif, rekursif, best_route, sample_routes }` |
+| `POST /api/benchmark` | `{ ids?: [...], max_n: 10, mode: "exhaustive\|filter_budget", repeats: 10, max_budget?, max_jarak_km? }` | `[ { n, mode, repeats, total_perms, iter_ms, rec_ms, iter_min_ms, iter_max_ms, rec_min_ms, rec_max_ms, checked_iter, checked_rec, konsisten } ]` |
+
+Catatan:
+- `/api/run` membatasi jumlah destinasi maksimal 11 (12! terlalu berat).
+- Pada `/api/benchmark`, `filter_budget` memakai `max_budget`/`max_jarak_km` dari request; bila keduanya tidak dikirim, dipakai `max_budget = 1` (skenario terburuk). Untuk n ≥ 10 pengulangan dipaksa 1 kali.
+- Contoh: `curl.exe "http://127.0.0.1:8080/api/destinations?city=Bandung"` atau
+  `curl.exe -X POST -H "Content-Type: application/json" -d '{\"ids\":[1,2,3],\"algo\":\"keduanya\",\"mode\":\"exhaustive\"}' http://127.0.0.1:8080/api/run`.
+- `web/index.html` saat ini masih menghitung Heap's Algorithm di JavaScript dengan data benchmark tertanam; API di atas siap dipakai untuk menghubungkannya ke engine C++.
 
 ## Cakupan Pengujian (`test_sanity.cpp`)
 
